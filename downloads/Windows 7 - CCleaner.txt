@@ -1,0 +1,205 @@
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+title Limpeza Unificada - Windows 7
+color 0B
+
+rem Usa o CMD de 64 bits quando iniciado por um programa de 32 bits.
+if not exist "%SystemRoot%\Sysnative\cmd.exe" goto arquitetura_ok
+"%SystemRoot%\Sysnative\cmd.exe" /c ""%~f0""
+exit /b
+
+:arquitetura_ok
+fltmc >nul 2>&1
+if not errorlevel 1 goto administrador
+echo Execute este arquivo como administrador.
+pause
+exit /b 1
+
+:administrador
+cls
+echo ======================================================
+echo          LIMPEZA UNIFICADA - WINDOWS 7
+echo ======================================================
+echo.
+echo Feche os programas antes de continuar.
+echo Arquivos em uso ou sem permissao podem permanecer.
+echo Documentos, senhas e favoritos nao sao alvos da limpeza.
+echo.
+choice /c SN /n /m "Iniciar a limpeza? [S/N]: "
+if errorlevel 2 exit /b
+
+set "LOGDIR=%SystemDrive%\Limpeza-Logs"
+if not exist "%LOGDIR%" md "%LOGDIR%"
+set "LOG=%LOGDIR%\limpeza_windows7.log"
+>>"%LOG%" echo.
+>>"%LOG%" echo ==== INICIO: %date% %time% ====
+
+set "TODOS=0"
+set "NAVEGADORES=0"
+set "UPDATE=0"
+set "IMPRESSAO=0"
+
+echo.
+choice /c SN /n /m "Limpar temporarios de todos os usuarios? [S/N]: "
+if not errorlevel 2 set "TODOS=1"
+
+echo.
+echo Para limpar os caches, feche os navegadores manualmente.
+choice /c SN /n /m "Incluir caches dos navegadores? [S/N]: "
+if not errorlevel 2 set "NAVEGADORES=1"
+
+echo.
+choice /c SN /n /m "Limpar downloads do Windows Update? [S/N]: "
+if not errorlevel 2 set "UPDATE=1"
+
+echo.
+echo A limpeza da fila cancela impressoes pendentes.
+choice /c SN /n /m "Limpar a fila de impressao? [S/N]: "
+if not errorlevel 2 set "IMPRESSAO=1"
+
+echo.
+echo Limpando perfis...
+if "%TODOS%"=="1" goto todos_perfis
+call :perfil "%USERPROFILE%"
+goto sistema
+
+:todos_perfis
+rem Usa os caminhos de perfis registrados, inclusive fora de C:\Users.
+for /f "delims=" %%K in ('reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList" 2^>nul') do (
+    for /f "tokens=2,*" %%A in ('reg query "%%K" /v ProfileImagePath 2^>nul ^| findstr /i "REG_EXPAND_SZ REG_SZ"') do (
+        call :perfil "%%B"
+    )
+)
+
+:sistema
+echo Limpando temporarios e relatorios do sistema...
+call :limpar "%SystemRoot%\Temp"
+call :limpar "%ProgramData%\Microsoft\Windows\WER\ReportArchive"
+call :limpar "%ProgramData%\Microsoft\Windows\WER\ReportQueue"
+call :limpar "%ProgramData%\CrashDumps"
+call :limpar "%SystemRoot%\Minidump"
+del /f /q /a:-d-l "%SystemRoot%\MEMORY.DMP" >>"%LOG%" 2>&1
+
+if "%IMPRESSAO%"=="1" call :impressao
+if "%UPDATE%"=="1" call :atualizacoes
+
+echo.
+echo Abrindo a Limpeza de Disco...
+echo Selecione as categorias desejadas, inclusive Lixeira.
+echo Revise as categorias antes de confirmar.
+echo A limpeza de atualizacoes depende dos componentes instalados.
+if not exist "%SystemRoot%\System32\cleanmgr.exe" goto sem_cleanmgr
+start "" /wait "%SystemRoot%\System32\cleanmgr.exe" /d %SystemDrive%
+goto finalizar
+
+:sem_cleanmgr
+echo Limpeza de Disco nao encontrada.
+>>"%LOG%" echo cleanmgr.exe nao encontrado.
+
+:finalizar
+ipconfig /flushdns >>"%LOG%" 2>&1
+>>"%LOG%" echo ==== FIM: %date% %time% ====
+echo.
+echo ======================================================
+echo As etapas automaticas foram finalizadas.
+echo Consulte o log para arquivos em uso e possiveis falhas.
+echo Log: "%LOG%"
+echo ======================================================
+pause
+exit /b 0
+
+:perfil
+set "PERFIL=%~1"
+rem Expande variaveis existentes nos caminhos do registro.
+call set "PERFIL=%%PERFIL%%"
+if not exist "%PERFIL%\NTUSER.DAT" exit /b
+echo Perfil: "%PERFIL%"
+>>"%LOG%" echo Perfil: "%PERFIL%"
+call :limpar "%PERFIL%\AppData\Local\Temp"
+call :limpar "%PERFIL%\AppData\Local\CrashDumps"
+call :limpar "%PERFIL%\AppData\Local\Microsoft\Windows\WER\ReportArchive"
+call :limpar "%PERFIL%\AppData\Local\Microsoft\Windows\WER\ReportQueue"
+del /f /q /a:-d-l "%PERFIL%\AppData\Local\Microsoft\Windows\Explorer\thumbcache_*.db" >>"%LOG%" 2>&1
+del /f /q /a:-d-l "%PERFIL%\AppData\Roaming\Microsoft\Windows\Recent\*.lnk" >>"%LOG%" 2>&1
+del /f /q /a:-d-l "%PERFIL%\Downloads\*.tmp" >>"%LOG%" 2>&1
+
+if not "%NAVEGADORES%"=="1" exit /b
+for %%B in (
+    "Google\Chrome"
+    "Microsoft\Edge"
+    "BraveSoftware\Brave-Browser"
+) do (
+    for /d %%P in ("%PERFIL%\AppData\Local\%%~B\User Data\*") do (
+        call :limpar "%%~fP\Cache"
+        call :limpar "%%~fP\Code Cache"
+        call :limpar "%%~fP\GPUCache"
+    )
+)
+for /d %%P in ("%PERFIL%\AppData\Local\Mozilla\Firefox\Profiles\*") do (
+    call :limpar "%%~fP\cache2"
+    call :limpar "%%~fP\Cache"
+)
+rem Cache de Internet do Windows 7: use a Limpeza de Disco.
+exit /b
+
+:limpar
+rem Mantem a pasta alvo e ignora junctions e links simbolicos.
+if "%~1"=="" exit /b
+if not exist "%~1\" exit /b
+for %%Q in ("%~1") do (
+    for /f "tokens=1" %%A in ("%%~aQ") do (
+        echo %%A | findstr /i "l" >nul
+        if not errorlevel 1 exit /b
+    )
+)
+>>"%LOG%" echo Limpando: "%~1"
+del /f /q /a:-d-l "%~1\*" >>"%LOG%" 2>&1
+for /f "delims=" %%D in ('dir /b /a:d-l "%~1\*" 2^>nul') do (
+    call :limpar "%~1\%%D"
+    rd "%~1\%%D" >>"%LOG%" 2>&1
+)
+exit /b
+
+:impressao
+set "SPOOL_ATIVO=0"
+sc query Spooler | findstr /r /c:": *4 " >nul
+if not errorlevel 1 set "SPOOL_ATIVO=1"
+net stop Spooler >>"%LOG%" 2>&1
+sc query Spooler | findstr /r /c:": *1 " >nul
+if errorlevel 1 goto spool_falhou
+call :limpar "%SystemRoot%\System32\spool\PRINTERS"
+goto spool_restaurar
+
+:spool_falhou
+>>"%LOG%" echo Fila ignorada: Spooler nao parou.
+
+:spool_restaurar
+if "%SPOOL_ATIVO%"=="1" net start Spooler >>"%LOG%" 2>&1
+exit /b
+
+:atualizacoes
+set "WU_ATIVO=0"
+set "BITS_ATIVO=0"
+sc query wuauserv | findstr /r /c:": *4 " >nul
+if not errorlevel 1 set "WU_ATIVO=1"
+sc query BITS | findstr /r /c:": *4 " >nul
+if not errorlevel 1 set "BITS_ATIVO=1"
+
+net stop wuauserv >>"%LOG%" 2>&1
+net stop BITS >>"%LOG%" 2>&1
+
+sc query wuauserv | findstr /r /c:": *1 " >nul
+if errorlevel 1 goto update_falhou
+sc query BITS | findstr /r /c:": *1 " >nul
+if errorlevel 1 goto update_falhou
+
+call :limpar "%SystemRoot%\SoftwareDistribution\Download"
+goto update_restaurar
+
+:update_falhou
+>>"%LOG%" echo Cache Update ignorado: servicos nao pararam.
+
+:update_restaurar
+if "%BITS_ATIVO%"=="1" net start BITS >>"%LOG%" 2>&1
+if "%WU_ATIVO%"=="1" net start wuauserv >>"%LOG%" 2>&1
+exit /b

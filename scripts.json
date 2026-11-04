@@ -196,5 +196,14 @@
     "extension": ".txt",
     "category": "",
     "platform": "windows"
+  },
+  {
+    "name": "Windows 7 - CCleaner",
+    "filename": "Windows 7 - CCleaner.txt",
+    "path": "Windows 7 - CCleaner.txt",
+    "type": "Batch",
+    "extension": ".txt",
+    "category": "",
+    "platform": "windows"
   }
 ]
