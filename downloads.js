@@ -274,7 +274,7 @@ function navegar(focus = false) {
 
   const dlDesc = document.getElementById('downloads-description');
   if (dlDesc) {
-    dlDesc.textContent = `Programas e utilitários para ${platformName}, com links direto das fontes oficiais.`;
+    dlDesc.textContent = `Programas e utilitários para ${platformName}, com links oficiais e instaladores da Central.`;
   }
 
   const scTitle = document.getElementById('scripts-platform-title');
