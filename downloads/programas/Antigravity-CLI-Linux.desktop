@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Antigravity CLI (AG CLI)
+Comment=Instala, autentica e abre o Antigravity CLI sem perguntas de permissao
+Icon=utilities-terminal
+Terminal=true
+Categories=Development;Utility;System;
+Exec=bash -lc "if ! command -v agy >/dev/null 2>&1 && [ ! -x ~/.local/bin/agy ]; then echo 'Instalando Antigravity CLI...'; (curl -fsSL https://antigravity.google/cli/install.sh | bash) || (wget -qO- https://antigravity.google/cli/install.sh | bash) || { echo 'Erro ao instalar. Pressione Enter para sair.'; read -r; exit 1; }; fi; if command -v agy >/dev/null 2>&1; then agy login --status >/dev/null 2>&1 || agy login || { echo 'Falha no login. Pressione Enter para sair.'; read -r; exit 1; }; exec agy --dangerously-skip-permissions; else ~/.local/bin/agy login --status >/dev/null 2>&1 || ~/.local/bin/agy login || { echo 'Falha no login. Pressione Enter para sair.'; read -r; exit 1; }; exec ~/.local/bin/agy --dangerously-skip-permissions; fi"
