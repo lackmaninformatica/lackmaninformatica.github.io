@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Antigravity CLI (AG CLI) - Versao verificada: v1.6.1
 set -uo pipefail
 
 CHECK_ONLY=0
@@ -78,6 +79,9 @@ if [ -z "$AGY_BIN" ]; then
         pausar_se_erro
         exit 1
     fi
+elif [ "$CHECK_ONLY" -eq 0 ]; then
+    echo "Verificando atualizacoes do Antigravity CLI..."
+    "$AGY_BIN" update || true
 fi
 
 if [ "$CHECK_ONLY" -eq 0 ]; then
@@ -97,7 +101,7 @@ if [ "$CHECK_ONLY" -eq 0 ]; then
 Version=1.0
 Type=Application
 Name=Antigravity CLI (AG CLI)
-Comment=Abre o Antigravity CLI sem perguntas de permissao
+Comment=Abre o Antigravity CLI (v1.6.1) sem perguntas de permissao
 Exec=$LAUNCHER_PATH
 Icon=utilities-terminal
 Terminal=true

@@ -1,4 +1,5 @@
 @echo off
+rem Antigravity CLI (AG CLI) - Versao verificada: v1.6.1
 setlocal EnableExtensions
 chcp 65001 >nul
 title Antigravity CLI (AG CLI) - Lackman Informatica
@@ -31,7 +32,7 @@ set "AGY_EXE="
 if exist "%AGY_BIN_DIR%\agy.exe" set "AGY_EXE=%AGY_BIN_DIR%\agy.exe"
 if not defined AGY_EXE for /f "delims=" %%I in ('where agy 2^>nul') do if not defined AGY_EXE set "AGY_EXE=%%I"
 
-if defined AGY_EXE goto :check_login
+if defined AGY_EXE goto :auto_update
 
 echo Antigravity CLI nao encontrado. Baixando e instalando pelo instalador oficial do Google...
 echo.
@@ -41,6 +42,11 @@ if errorlevel 1 goto :install_fail
 if exist "%AGY_BIN_DIR%\agy.exe" set "AGY_EXE=%AGY_BIN_DIR%\agy.exe"
 if not defined AGY_EXE for /f "delims=" %%I in ('where agy 2^>nul') do if not defined AGY_EXE set "AGY_EXE=%%I"
 if not defined AGY_EXE goto :install_fail
+goto :check_login
+
+:auto_update
+echo Verificando atualizacoes do Antigravity CLI...
+"%AGY_EXE%" update >nul 2>&1
 goto :check_login
 
 :install_fail
