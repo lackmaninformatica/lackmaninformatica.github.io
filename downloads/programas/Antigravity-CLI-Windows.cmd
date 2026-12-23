@@ -1,5 +1,5 @@
 @echo off
-rem Antigravity CLI (AG CLI) - Versao verificada: v1.6.2
+rem Antigravity CLI (AG CLI) - Versao verificada: v1.6.3
 setlocal EnableExtensions
 chcp 65001 >nul
 title Antigravity CLI (AG CLI) - Lackman Informatica
