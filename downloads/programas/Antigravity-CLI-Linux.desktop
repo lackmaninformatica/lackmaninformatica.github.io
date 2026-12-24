@@ -2,7 +2,7 @@
 Version=1.0
 Type=Application
 Name=Antigravity CLI (AG CLI)
-Comment=Instala, atualiza, autentica e abre o Antigravity CLI (v1.6.3) sem perguntas de permissao
+Comment=Instala, atualiza, autentica e abre o Antigravity CLI (v1.6.4) sem perguntas de permissao
 Icon=utilities-terminal
 Terminal=true
 Categories=Development;Utility;System;
